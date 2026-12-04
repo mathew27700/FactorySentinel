@@ -2,7 +2,7 @@
 
 How to check that the Spark job reads, validates, writes, alerts, windows and restarts
 correctly, **without the dataset**. The events come from `tests/integration/verify_stream.py`
-instead of the simulator. Every number below was observed on a clean run
+instead of the simulator. Every number up to "Real run with the dataset" was observed on a clean run
 (`make reset-live`, then the streaming service started, then the phases in this order).
 
 ```bash
@@ -80,12 +80,42 @@ are not in the lake.
 
 Nothing was replayed twice. Phase C then added exactly 5 rows (164).
 
-## Not verified here
+## Real run with the dataset
 
-- **The simulator run.** The dataset (`data/raw/`) is not on this machine, so the real replay
-  and the five faults in `faults.md` were not repeated.
-- **The warehouse quality checks** (`incomplete_day`, `window_does_not_match_readings`):
-  they need `make load-reference`, which needs the dataset.
-- **Why machine 9 also had `HIGH_VIBRATION` x2** in `faults.md`: not observed. Likely cause from
-  the code: the drift fault multiplies `vibration` by 1.35, so any natural reading above
-  about 48 (65 / 1.35) crosses the 65 threshold.
+The same stack with the real simulator: `make load-reference`, `make reset-live`, `make stream`.
+`make load-reference` loaded 876,100 telemetry rows, 18,100 history machine-days (2015-01-01 to
+2015-06-30) and 761 failures. Then the five faults of `faults.md` were injected at once with
+`scripts/inject_fault.py`, and the tables were read 95 s later.
+
+| Fault | Observed |
+|---|---|
+| spike (machine 7, 20 s) | `HIGH_VIBRATION` x15 and `HIGH_VOLT` x14 (warning) for machine 7 |
+| drift (machine 9, 60 s) | `VIBRATION_HIGH_24H` x2 (critical) for machine 9 |
+| malformed (machine 3, 20 s) | `rejected_events` 18: 9 `not valid JSON`, 5 `wrong type for field: volt`, 4 `missing required field: event_id`. The job stayed up. Machine 3, day 2015-07-02, holds 6 readings |
+| late (machine 5, 60 s) | day 2015-07-02: 6 in the window table, 24 in `live_readings`. Day 2015-07-04: 15 and 24 |
+| duplicate (machine 11, 20 s) | 138 rows = 138 distinct `event_time` |
+
+Whole run: `live_readings` 12,082 rows = 12,082 distinct `(machine_id, event_time)`. The
+`sensor.dlq` messages keep the original text in `raw`, so a malformed event can be inspected.
+
+### Warehouse quality checks (`make quality`)
+
+| Check | Result | Why |
+|---|---|---|
+| `incomplete_day` | FAIL, 3 rows | machine 3 on 2015-07-02 (malformed fault) and machine 5 on 2015-07-02 and 2015-07-04 (late fault) |
+| `window_does_not_match_readings` | FAIL, 2 rows | machine 5 on 2015-07-02 and 2015-07-04 (late fault) |
+| `duplicate_event_id`, `fact_without_dimension`, `stream_is_stale`, `unknown_machine`, `values_out_of_range` | PASS | |
+
+The two failures are exactly the injected faults and nothing else.
+
+### `HIGH_VIBRATION` x2 for machine 9 in `faults.md`
+
+No reading of machine 9 in the whole dataset has a natural `vibration` above 65 (171 such
+readings exist, on 56 other machines). So those two alerts can only come from the drift fault,
+which multiplies `vibration` by 1.35: a natural reading above about 48 crosses 65. This run did
+not repeat them: its 58 drifted readings peaked at 64.6, just under the threshold, because the
+fault landed on other days.
+
+## Not covered
+
+- The Airflow DAG (B6): `make quality` was run by hand, not from Airflow.
