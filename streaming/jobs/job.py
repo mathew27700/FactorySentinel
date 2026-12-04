@@ -352,14 +352,16 @@ def start_queries(raw):
     valid = parse(raw.filter(reason_udf("raw").isNull()))
 
     main = (
-        raw.writeStream.foreachBatch(process_batch)
+        raw.writeStream.queryName("main")
+        .foreachBatch(process_batch)
         .option("checkpointLocation", f"{CKPT}/main")
         .trigger(processingTime="2 seconds")
         .start()
     )
     windows = (
         day_windows(valid)
-        .writeStream.outputMode("append")
+        .writeStream.queryName("windows")
+        .outputMode("append")
         .foreachBatch(write_windows)
         .option("checkpointLocation", f"{CKPT}/windows")
         .trigger(processingTime="5 seconds")
@@ -368,7 +370,8 @@ def start_queries(raw):
     lake = (
         valid.drop("partition", "offset")
         .withColumn("date", F.to_date("event_ts"))
-        .writeStream.format("parquet")
+        .writeStream.queryName("lake")
+        .format("parquet")
         .partitionBy("date")
         .option("path", f"{LAKE}/readings")
         .option("checkpointLocation", f"{CKPT}/lake")

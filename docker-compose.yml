@@ -70,6 +70,15 @@ services:
       - org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0
       - --conf
       - spark.jars.ivy=/opt/ivy
+      # Streaming metrics for Prometheus, served by the driver on port 4040 at /metrics/prometheus.
+      - --conf
+      - spark.sql.streaming.metricsEnabled=true
+      - --conf
+      - spark.metrics.namespace=factorysentinel
+      - --conf
+      - spark.metrics.conf.*.sink.prometheusServlet.class=org.apache.spark.metrics.sink.PrometheusServlet
+      - --conf
+      - spark.metrics.conf.*.sink.prometheusServlet.path=/metrics/prometheus
       - /opt/factorysentinel/jobs/job.py
     environment:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP}
