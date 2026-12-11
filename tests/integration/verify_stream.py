@@ -104,6 +104,7 @@ def main():
         raw = value if isinstance(value, bytes) else json.dumps(value).encode()
         producer.send("sensor.raw", key=str(key).encode(), value=raw)
     producer.flush()
+    producer.close()
     print(f"phase {phase}: sent {len(messages)} messages")
 
 
