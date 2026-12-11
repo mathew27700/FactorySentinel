@@ -40,6 +40,15 @@ flowchart LR
 
 More detail in [docs/architecture.md](docs/architecture.md).
 
+## What it looks like
+
+![Live dashboard](docs/screenshots/02-live-dashboard.png)
+
+![History dashboard](docs/screenshots/01-history-dashboard.png)
+
+The demo script, with timings and the screenshots of each step, is in
+[docs/demo-run-sheet.md](docs/demo-run-sheet.md).
+
 ## Tech stack
 
 | Area | Tool |
@@ -224,6 +233,7 @@ make lint
 | [docs/event-schema.md](docs/event-schema.md) | The sensor event |
 | [docs/data-profile.md](docs/data-profile.md) | What the dataset contains |
 | [docs/faults.md](docs/faults.md) | What each injected fault does on a real run |
+| [docs/demo-run-sheet.md](docs/demo-run-sheet.md) | Step-by-step demo with timings, commands and likely questions |
 | [docs/decisions/](docs/decisions/) | Why we chose what we chose |
 
 ## Team
