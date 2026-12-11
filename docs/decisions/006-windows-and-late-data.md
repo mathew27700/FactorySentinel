@@ -18,7 +18,13 @@ Events that arrive later than that stay in `live_readings` but are not added to 
 The alert rules are about the average of one machine over one day, so a day is the natural
 window. Append mode writes each day once, finished, instead of rewriting a partial day.
 
-Why 2 hours specifically: readings arrive in order per machine (keyed by `machine_id`), but Spark reads the 3 partitions in parallel and at `SIM_SPEED=3600` one 2-second micro-batch already spans about 2 dataset hours, so a 1–2 hour spread across partitions is normal. A 2-hour watermark absorbs that normal cross-partition jitter while delaying finished-day alerts by only ~2 real seconds, whereas multi-hour `late` faults still miss the window and get caught by `window_does_not_match_readings`. (Omar: please adjust if you had a different number in mind.)
+Why 2 hours specifically: readings arrive in order per machine (keyed by `machine_id`), but
+Spark reads the 3 partitions in parallel and at `SIM_SPEED=3600` one 2-second micro-batch
+already spans about 2 dataset hours, so a 1–2 hour spread across partitions is normal. A
+2-hour watermark absorbs that normal cross-partition jitter while delaying finished-day
+alerts by only ~2 real seconds, whereas multi-hour `late` faults still miss the window and
+get caught by `window_does_not_match_readings`. (Omar: please adjust if you had a different
+number in mind.)
 
 ## Consequences
 - A day appears in `agg_machine_day` only after the watermark passes it. At `SIM_SPEED=3600` two

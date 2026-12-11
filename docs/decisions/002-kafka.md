@@ -11,7 +11,7 @@ partition each.
   (`KAFKA_PROCESS_ROLES: broker,controller`, a quorum of one), replication factor 1 and
   `KAFKA_NUM_PARTITIONS: 3`.
 - `docs/contract.md` section 2 fixes the topics, their partitions and the key.
-- On a run at 100 events a second, the 3 partitions of `sensor.raw` carried about 45%, 32% and
+- On a run at 100 events a second, the 3 partitions of `sensor.raw` carried about 46%, 33% and
   21% of the events, because the machines hash unevenly onto three partitions.
 
 ## Why
