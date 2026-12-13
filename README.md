@@ -71,7 +71,7 @@ git).
 
 ```bash
 cp .env.example .env              # then set your own passwords
-python -m venv .venv && source .venv/bin/activate
+python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 make up
 make topics                       # the three Kafka topics
