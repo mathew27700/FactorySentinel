@@ -169,3 +169,4 @@ code { font: 12px var(--mono); color: var(--info); }
 .quality, .rejects, .score { display: flex; flex-direction: column; overflow: hidden; }
 .quality .checks { overflow: auto; flex: 1; min-height: 0; }
 .rejects ul { flex: 1; max-height: none; }
+.g-val { font-size: 19px; top: 37px; }

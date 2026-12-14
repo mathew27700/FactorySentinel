@@ -218,3 +218,6 @@ async function loop() {
 }
 loop();
 setTimeout(() => { if (!localStorage.getItem("fs-welcomed")) { toast("Welcome to FactorySentinel", "Hover any <b>!</b> to learn what it means. Press <b>?</b> for help, <b>M</b> for sound.", "info"); try { localStorage.setItem("fs-welcomed", "1"); } catch (e) {} } }, 900);
+// Deep link: http://localhost:8090/#m42 opens machine 42's drawer (handy in a demo, and for screenshots).
+function openFromHash() { const m = /^#m(\d{1,3})$/.exec(location.hash); if (m && +m[1] >= 1 && +m[1] <= 100) openDrawer(+m[1]); }
+window.addEventListener("hashchange", openFromHash); openFromHash();
