@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
+  <rect width="100" height="100" rx="22" fill="#0B0F14"/>
+  <g transform="translate(17 19) scale(0.66)">
+  <rect x="5" y="5" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="29" y="5" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="53" y="5" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="77" y="5" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="5" y="29" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="29" y="29" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="53" y="24" width="18" height="18" rx="3" fill="#FFB020"/>
+  <rect x="77" y="29" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="5" y="53" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="29" y="53" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="53" y="53" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="77" y="53" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="5" y="77" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="29" y="77" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="53" y="77" width="18" height="18" rx="3" fill="#3A4757"/>
+  <rect x="77" y="77" width="18" height="18" rx="3" fill="#3A4757"/>
+  </g>
+</svg>

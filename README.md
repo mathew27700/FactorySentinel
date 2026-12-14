@@ -1,14 +1,64 @@
-# FactorySentinel
+<p align="center">
+  <img src="docs/brand/banner.png" alt="FactorySentinel: real-time predictive maintenance for 100 machines" width="100%">
+</p>
 
-Real-time IoT sensor pipeline: Kafka + Spark Structured Streaming + Airflow warehouse +
-Prometheus/Grafana monitoring, all run with Docker Compose.
+<p align="center">
+  <a href="https://github.com/mathew27700/FactorySentinel/actions/workflows/ci.yml"><img src="https://github.com/mathew27700/FactorySentinel/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Kafka-4.4-0B0F14?logo=apachekafka&logoColor=white" alt="Kafka 4.4">
+  <img src="https://img.shields.io/badge/Spark-4.2-0B0F14?logo=apachespark&logoColor=E25A1C" alt="Spark 4.2">
+  <img src="https://img.shields.io/badge/PostgreSQL-18-0B0F14?logo=postgresql&logoColor=white" alt="PostgreSQL 18">
+  <img src="https://img.shields.io/badge/Airflow-3.3-0B0F14?logo=apacheairflow&logoColor=white" alt="Airflow 3.3">
+  <img src="https://img.shields.io/badge/Grafana-13-0B0F14?logo=grafana&logoColor=F46800" alt="Grafana 13">
+  <img src="https://img.shields.io/badge/license-MIT-FFB020" alt="MIT license">
+</p>
 
-A simulator replays the second half of 2015 from the Azure Predictive Maintenance dataset (100
-machines, one reading an hour) at one dataset hour per real second. The Spark job validates every
-event, raises alerts, rolls the readings up per machine and day, and keeps a Parquet copy. The
-first half of 2015 and the recorded failures sit in a star-schema warehouse, so the dashboards
-can compare a machine today with its own normal, and check whether our alerts came before a
-failure.
+<p align="center">
+  <b><a href="#the-console">The console</a></b> ·
+  <b><a href="#quick-start">Quick start</a></b> ·
+  <b><a href="#architecture">Architecture</a></b> ·
+  <b><a href="docs/demo-run-sheet.md">Demo run sheet</a></b> ·
+  <b><a href="docs/contract.md">Contract</a></b>
+</p>
+
+**FactorySentinel** watches 100 factory machines as their sensor readings stream in. It validates every event,
+raises an alert the moment a machine does something extreme, notices the slow drift that only a 24-hour average
+reveals, and compares every machine with **its own** normal. Then it checks itself: against 761 recorded failures,
+and with seven data-quality checks.
+
+The data is the [Microsoft Azure Predictive Maintenance](https://www.kaggle.com/datasets/arnabbiswas1/microsoft-azure-predictive-maintenance)
+sample dataset (synthetic, 2015). January to June is loaded as history; July onward is replayed live at one
+dataset hour per real second, **100 events a second**.
+
+## At a glance
+
+| | |
+|---|---|
+| :zap: **Live in seconds** | Simulator → Kafka → Spark → Postgres → screen in about 2 seconds |
+| :shield: **Nothing lost, nothing doubled** | Spark checkpoints + idempotent upserts. Kill the job mid-stream: every day still has exactly 24 readings |
+| :warning: **Bad data is kept and explained** | Seven validation rules; rejects go to a dead-letter topic with the reason, and the job keeps running |
+| :chart_with_upwards_trend: **Each machine against its own past** | z-scores against a January–June baseline per machine |
+| :dart: **Honest scorecard** | 99.3 % of failures had a 24-hour alert in the two days before; 28.5 % of alert days were followed by a failure. Both shown, always |
+| :white_check_mark: **Checks itself** | Seven data-quality checks, run by Airflow every 5 minutes, with a gate that turns red |
+
+## The console
+
+<p align="center"><img src="docs/screenshots/00-console.png" alt="FactorySentinel Console" width="100%"></p>
+
+A purpose-built control-room app on top of the pipeline (`console/`), opened like a desktop program:
+
+- **Machine floor**: all 100 machines at once, coloured by distance from their own normal; a ring pulses when an alert fires.
+- **Quick insights**: plain-language sentences written from the live numbers every 2 seconds.
+- **Sound**: a ping for a warning, a chime for a critical 24-hour alert, a blip for a rejected message, a falling tone when the stream stops (press <kbd>M</kbd>).
+- **Machine drawer**: live charts against the machine's normal band, z-scores, recent alerts, and buttons to **inject a fault** (spike, drift, malformed, late, duplicate) during a demo.
+- **Built-in guide**: hover any <kbd>!</kbd> to learn what a number means; <kbd>?</kbd> opens the help, <kbd>/</kbd> jumps to a machine.
+
+```bash
+make console     # build and start it on http://localhost:8090
+make app         # ...and open it in its own window (WSL + Edge)
+```
+
+On Windows, double-click **`FactorySentinel.cmd`** to open it as a standalone window. In Edge or Chrome you can also
+*Install* it (address bar → install app) to get a Start-menu entry with the FactorySentinel icon.
 
 ## Architecture
 
@@ -21,6 +71,7 @@ flowchart LR
         SS -->|new alerts| ALT[(sensor.alerts)]
         SS -->|readings, daily windows, alerts| PG[(Postgres)]
         SS -->|valid events| LAKE[(Parquet lake)]
+        PG --> CON[FactorySentinel Console]
         PG --> GD[Grafana live dashboard]
     end
 
@@ -29,6 +80,7 @@ flowchart LR
         PG --> AF[Airflow]
         AF -->|daily roll-up + data-quality checks| WH
         WH --> GH[Grafana history dashboard]
+        WH --> CON
     end
 
     subgraph Monitoring
@@ -40,7 +92,7 @@ flowchart LR
 
 More detail in [docs/architecture.md](docs/architecture.md).
 
-## What it looks like
+## Grafana dashboards
 
 ![Live dashboard](docs/screenshots/02-live-dashboard.png)
 
@@ -53,13 +105,14 @@ The demo script, with timings and the screenshots of each step, is in
 
 | Area | Tool |
 |---|---|
-| Event transport | Apache Kafka (KRaft, single node) |
-| Stream processing | Apache Spark Structured Streaming (PySpark) |
-| Storage | PostgreSQL, Parquet |
-| Orchestration | Apache Airflow |
-| Monitoring | Prometheus, kafka-exporter, Grafana |
+| Event transport | Apache Kafka 4.4 (KRaft, single node) |
+| Stream processing | Apache Spark 4.2 Structured Streaming (PySpark) |
+| Storage | PostgreSQL 18, Parquet |
+| Orchestration | Apache Airflow 3.3 |
+| Front end | FactorySentinel Console (vanilla JS, Web Audio), Grafana 13 |
+| Monitoring | Prometheus, kafka-exporter |
 | Runtime | Docker Compose |
-| Quality | ruff, pytest, pre-commit, GitHub Actions |
+| Quality | ruff, pytest, pre-commit, GitHub Actions, protected `main` |
 
 ## Quick start
 
@@ -95,10 +148,11 @@ job needs about a minute to start before readings appear):
 make stream
 ```
 
-Open Grafana, folder **FactorySentinel**, dashboard **Live**.
+Open the console with `make app` (or http://localhost:8090), or Grafana, folder **FactorySentinel**, dashboard **Live**.
 
 | Service | URL | Started by |
 |---|---|---|
+| **Console** | http://localhost:8090 | `make console` |
 | Grafana | http://localhost:3000 (user `admin`, password `GRAFANA_ADMIN_PASSWORD` from `.env`) | `make up` |
 | Postgres | `localhost:5432` (`make psql` opens a prompt) | `make up` |
 | Kafka, from the host | `localhost:29092` | `make up` |
@@ -238,10 +292,12 @@ make lint
 
 ## Team
 
-- Mathew
-- Omar Khaled
-- Ahmed
-- Kerollos Gerges
+| | Part | Stack |
+|---|---|---|
+| **Omar Khaled** | Simulator and ingestion | Python, pandas, kafka-python, Kafka (KRaft) |
+| **Ahmed Amr** | Stream processing | Spark Structured Streaming, PySpark, Prometheus |
+| **Kerollos Gerges** | Storage and warehouse | PostgreSQL, SQL, star schema, data quality |
+| **Mathew** | Front end and DevOps (lead) | Docker Compose, CI, Grafana, Airflow, the console |
 
 ## License
 

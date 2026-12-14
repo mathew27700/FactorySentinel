@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FactorySentinel Console</title>
+<meta name="theme-color" content="#0B0F14">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="titlebar">
+  <div class="brand">
+    <img src="mark.svg" alt="" class="mark">
+    <div class="wordmark">FACTORY<b>SENTINEL</b></div>
+    <span class="product">Console</span>
+  </div>
+  <div class="status" id="status"><span class="dot"></span><span id="statusText">Connecting</span>
+    <i class="tip" data-tip="LIVE: a reading arrived in the last 15 seconds. STALE: the stream has stopped (simulator, Kafka or Spark is down). OFFLINE: the console cannot reach Postgres.">!</i></div>
+  <div class="clock"><span class="lbl">Dataset clock</span><span id="clock" class="mono">--</span>
+    <i class="tip" data-tip="The newest event_time in live_readings: where the 2015 replay has got to. It moves one dataset hour per real second.">!</i></div>
+  <div class="actions">
+    <button id="soundBtn" class="iconbtn" title="Sound (M)" aria-label="Toggle sound">🔇</button>
+    <button id="helpBtn" class="iconbtn" title="Help (?)" aria-label="Help">?</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="kpis">
+    <div class="kpi"><div class="k-lbl">Readings / second <i class="tip" data-tip="Readings stored in the last 10 seconds, divided by 10. About 100 when the stream runs (100 machines, one dataset hour per second).">!</i></div><div class="k-val mono" id="k_rate">--</div><canvas class="spark" id="s_rate"></canvas></div>
+    <div class="kpi"><div class="k-lbl">Since last reading <i class="tip" data-tip="Seconds since the newest ingest_time. Turns red above 15: something upstream has stopped.">!</i></div><div class="k-val mono" id="k_since">--</div><canvas class="spark" id="s_since"></canvas></div>
+    <div class="kpi"><div class="k-lbl">Alerts, 5 min <i class="tip" data-tip="Alerts raised in the last 5 minutes. Warning = one extreme reading. Critical = a machine's 24-hour average has shifted.">!</i></div><div class="k-val mono" id="k_alerts">--</div><canvas class="spark" id="s_alerts"></canvas></div>
+    <div class="kpi"><div class="k-lbl">Rejected, 5 min <i class="tip" data-tip="Messages that failed validation and went to the dead-letter topic, with the reason. The job keeps running.">!</i></div><div class="k-val mono" id="k_rej">--</div><canvas class="spark" id="s_rej"></canvas></div>
+    <div class="kpi"><div class="k-lbl">Readings stored <i class="tip" data-tip="Rows in live_readings. One per machine per dataset hour; a reading sent twice is stored once.">!</i></div><div class="k-val mono" id="k_total">--</div><div class="k-sub" id="k_days">-- finished machine-days</div></div>
+  </section>
+
+  <section class="floor panel">
+    <div class="p-head"><h2>Machine floor</h2>
+      <i class="tip" data-tip="All 100 machines. Colour = how far the newest finished day is from that machine's own normal (z-score): green normal, amber watch (over 2), red abnormal (over 3). A pulsing ring = an alert in the last 2 minutes. Click a machine for details.">!</i>
+      <div class="legend"><span><i class="sw ok"></i>Normal</span><span><i class="sw watch"></i>Watch</span><span><i class="sw bad"></i>Abnormal</span><span><i class="sw pulse"></i>Alert now</span></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="hint">Click a machine · <kbd>/</kbd> jump to a machine · <kbd>M</kbd> sound · <kbd>?</kbd> help</div>
+  </section>
+
+  <aside class="side">
+    <section class="panel insights">
+      <div class="p-head"><h2>Quick insights</h2><i class="tip" data-tip="Plain-language sentences written from the live numbers every 2 seconds.">!</i></div>
+      <ul id="insights"><li class="muted">Waiting for data…</li></ul>
+    </section>
+    <section class="panel feed">
+      <div class="p-head"><h2>Alert feed</h2><i class="tip" data-tip="Newest alerts first. Each alert id is md5(machine | rule | time), so the same alert is never stored twice.">!</i></div>
+      <ul id="feed"></ul>
+    </section>
+  </aside>
+
+  <section class="panel score">
+    <div class="p-head"><h2>Did the alerts see failures coming?</h2><i class="tip" data-tip="Measured against the 761 real recorded failures. Recall: failures with a 24-hour alert in the 2 days before. Precision: alert days followed by a failure within 3 days. Always read both: alerting every day would score 100% recall.">!</i></div>
+    <div class="gauges">
+      <div class="gauge"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="g-bg"/><circle cx="60" cy="60" r="50" class="g-fg ok" id="g_recall"/></svg><div class="g-val mono" id="v_recall">--</div><div class="g-lbl">Failures warned</div><div class="g-sub" id="d_recall"></div></div>
+      <div class="gauge"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="g-bg"/><circle cx="60" cy="60" r="50" class="g-fg watch" id="g_prec"/></svg><div class="g-val mono" id="v_prec">--</div><div class="g-lbl">Alert days followed by a failure</div><div class="g-sub" id="d_prec"></div></div>
+    </div>
+  </section>
+
+  <section class="panel quality">
+    <div class="p-head"><h2>Data quality</h2><i class="tip" data-tip="Seven checks on the tables, live. Each counts bad rows; 0 = pass. The reconciliation check compares Spark's daily windows with the readings actually stored.">!</i></div>
+    <div class="checks" id="checks"></div>
+  </section>
+
+  <section class="panel rejects">
+    <div class="p-head"><h2>Dead-letter</h2><i class="tip" data-tip="The newest rejected messages with the first validation rule they broke. Broken data is kept and explained, never dropped.">!</i></div>
+    <ul id="rejects"></ul>
+  </section>
+</main>
+
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="d-head">
+    <div><div class="d-kicker" id="d_kicker">Machine</div><h2 id="d_title">--</h2></div>
+    <button class="iconbtn" id="d_close" aria-label="Close">✕</button>
+  </div>
+  <div class="d-body">
+    <div class="d-meta" id="d_meta"></div>
+    <div class="charts">
+      <div class="chart"><div class="c-lbl">Voltage <span id="c_volt" class="mono"></span></div><canvas id="ch_volt"></canvas></div>
+      <div class="chart"><div class="c-lbl">Rotation <span id="c_rotate" class="mono"></span></div><canvas id="ch_rotate"></canvas></div>
+      <div class="chart"><div class="c-lbl">Pressure <span id="c_pressure" class="mono"></span></div><canvas id="ch_pressure"></canvas></div>
+      <div class="chart"><div class="c-lbl">Vibration <span id="c_vibration" class="mono"></span></div><canvas id="ch_vibration"></canvas></div>
+    </div>
+    <div class="p-head small"><h3>Distance from its own normal</h3><i class="tip" data-tip="z-score of the newest finished day against this machine's own January–June history. Within 2 is ordinary; beyond 3 deserves a look.">!</i></div>
+    <div class="zbars" id="zbars"></div>
+    <div class="p-head small"><h3>Break it on purpose</h3><i class="tip" data-tip="Writes runtime/faults.json, which the simulator reads every dataset hour. Spike: one extreme reading. Drift: a slow shift only the 24-hour average catches. Malformed: broken messages for the dead-letter topic. Late: readings held back. Duplicate: every message sent twice.">!</i></div>
+    <div class="faults">
+      <button data-fault="spike">Spike</button><button data-fault="drift">Drift</button><button data-fault="malformed">Malformed</button><button data-fault="late">Late</button><button data-fault="duplicate">Duplicate</button><button data-fault="clear" class="ghost">Clear</button>
+    </div>
+    <div class="p-head small"><h3>Recent alerts</h3></div>
+    <ul id="d_alerts" class="mini"></ul>
+  </div>
+</aside>
+
+<div class="overlay" id="help" hidden>
+  <div class="help-card">
+    <div class="d-head"><h2>How to read the console</h2><button class="iconbtn" id="help_close" aria-label="Close">✕</button></div>
+    <div class="help-grid">
+      <div><h3>Keyboard</h3><p><kbd>?</kbd> this help · <kbd>M</kbd> sound on/off · <kbd>/</kbd> jump to a machine · <kbd>Esc</kbd> close</p>
+        <h3>Sounds</h3><p>A soft ping for a warning, a two-tone chime for a critical 24-hour alert, a low blip for a rejected message, and a falling tone when the stream goes stale. Sound starts muted; press <kbd>M</kbd>.</p></div>
+      <div><h3>Two clocks</h3><p><b>Dataset clock</b> is <code>event_time</code>, 2015, where the replay is. Everything "last 5 minutes" uses <code>ingest_time</code>, the real clock.</p>
+        <h3>Colours</h3><p>Green normal · amber watch · red abnormal or critical · steel no data yet. Hover any <i class="tip inline">!</i> for an explanation.</p></div>
+    </div>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<script src="app.js"></script>
+</body>
+</html>
