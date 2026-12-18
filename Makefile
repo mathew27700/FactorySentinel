@@ -1,4 +1,4 @@
-.PHONY: up up-all down logs ps test lint topics db-init load-reference seed stream reset-live quality psql
+.PHONY: up up-all console app down logs ps test lint topics db-init load-reference seed stream reset-live quality psql
 
 # Core services only: Kafka, Postgres, Grafana. Enough for both tracks to start.
 up:
@@ -7,6 +7,14 @@ up:
 # Everything, including Airflow and Prometheus (needs about 6 GB of RAM for Docker).
 up-all:
 	docker compose --profile batch --profile monitoring up -d
+
+# The branded console on http://localhost:8090 (rebuilds it when its files change).
+console:
+	docker compose up -d --build console
+
+# Open the console in its own app window (Windows Edge, from WSL).
+app: console
+	scripts/open_console.sh
 
 down:
 	docker compose --profile batch --profile monitoring --profile cluster down

@@ -1,0 +1,10 @@
+{
+  "name": "FactorySentinel Console",
+  "short_name": "Sentinel",
+  "description": "Live predictive-maintenance console for 100 machines",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0F14",
+  "theme_color": "#0B0F14",
+  "icons": [{ "src": "app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
