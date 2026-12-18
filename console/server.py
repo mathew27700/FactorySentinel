@@ -54,7 +54,8 @@ def overview():
         SELECT
           (SELECT round(count(*) / 10.0, 1) FROM live_readings
              WHERE ingest_time > now() - interval '10 seconds')              AS readings_per_s,
-          (SELECT max(event_time) FROM live_readings)                         AS dataset_clock,
+          (SELECT event_time FROM live_readings
+             ORDER BY ingest_time DESC, event_time DESC LIMIT 1)              AS dataset_clock,
           (SELECT extract(epoch FROM now() - max(ingest_time))::int
              FROM live_readings)                                             AS seconds_since,
           (SELECT count(*) FROM live_readings)                                AS readings,
@@ -107,8 +108,8 @@ def machine(machine_id):
         "readings": rows(
             """SELECT event_time, ingest_time, volt, rotate, pressure, vibration, source FROM (
                  SELECT * FROM live_readings WHERE machine_id = %s
-                 ORDER BY event_time DESC LIMIT 72) x
-               ORDER BY event_time""",
+                 ORDER BY ingest_time DESC, event_time DESC LIMIT 72) x
+               ORDER BY ingest_time, event_time""",
             (machine_id,),
         ),
         "z": one("SELECT * FROM v_live_vs_baseline WHERE machine_id = %s", (machine_id,)),
