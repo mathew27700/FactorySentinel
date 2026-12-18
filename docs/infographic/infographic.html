@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FactorySentinel: how the data flows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  @page { size:1800px 1262px; margin:0; }
+  :root {
+    --ground:#0B0F14; --panel:#11171F; --panel2:#161E28; --line:#222C39; --line2:#2C3846;
+    --ink:#E6EDF3; --muted:#8B98A9; --steel:#5B6B80;
+    --amber:#FFB020; --ok:#3DD68C; --info:#6CB6FF; --bad:#FF5A5F; --violet:#B58CFF;
+    --display:'Archivo','Segoe UI',Arial,sans-serif; --text:'IBM Plex Sans','Segoe UI',Arial,sans-serif; --mono:'JetBrains Mono',Consolas,monospace;
+  }
+  * { box-sizing:border-box; margin:0; }
+  html, body { background:var(--ground); }
+  body { width:1800px; height:1262px; color:var(--ink); font:400 17px/1.4 var(--text); position:relative; overflow:hidden; }
+  .grid-bg { position:absolute; inset:0; background-image:linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size:60px 60px; opacity:.28; }
+  .wrap { position:relative; padding:44px 56px 0; }
+
+  header { display:flex; align-items:center; justify-content:space-between; }
+  .brand { display:flex; align-items:center; gap:18px; }
+  .brand img { width:64px; height:64px; }
+  .wm { font:600 34px var(--display); font-stretch:112%; letter-spacing:.09em; color:var(--muted); }
+  .wm b { font-weight:800; color:var(--ink); }
+  .tag { font:600 15px var(--text); letter-spacing:.14em; text-transform:uppercase; color:var(--amber); border:1px solid #5c4410; padding:5px 14px; border-radius:99px; }
+  h1 { font:800 50px/1.05 var(--display); font-stretch:112%; margin:26px 0 8px; letter-spacing:-.005em; }
+  h1 em { font-style:normal; color:var(--amber); }
+  .lead { color:var(--muted); font-size:21px; max-width:1500px; }
+
+  /* the pipeline */
+  .flow { display:grid; grid-template-columns:repeat(5,1fr); gap:46px; margin-top:34px; position:relative; }
+  .stage { background:var(--panel); border:1px solid var(--line2); border-radius:14px; padding:20px 22px 20px; height:590px; position:relative; }
+  .stage:not(:last-child)::after { content:""; position:absolute; right:-40px; top:66px; width:34px; height:22px;
+    background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 22'><path d='M0 11h26M18 3l9 8-9 8' fill='none' stroke='%23FFB020' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat center/contain; }
+  .num { font:800 15px var(--mono); color:var(--amber); letter-spacing:.14em; }
+  .stage h2 { font:800 30px/1.1 var(--display); font-stretch:112%; letter-spacing:.02em; margin:2px 0 4px; text-transform:uppercase; }
+  .what { color:var(--muted); font-size:16px; min-height:44px; }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 12px; }
+  .chip { font:600 15px var(--mono); padding:4px 10px; border-radius:7px; background:var(--panel2); border:1px solid var(--line2); display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+  .chip i { width:9px; height:9px; border-radius:50%; background:var(--c, var(--amber)); display:inline-block; }
+  ul { list-style:none; padding:0; }
+  li { position:relative; padding:5px 0 5px 18px; font-size:16.5px; line-height:1.38; border-top:1px solid var(--line); }
+  li:first-child { border-top:0; }
+  li::before { content:""; position:absolute; left:2px; top:14px; width:7px; height:7px; border-radius:2px; background:var(--steel); }
+  li b { color:var(--ink); font-weight:600; }
+  li span { color:var(--muted); }
+  code { font:500 14.5px var(--mono); color:var(--info); }
+  .time { position:absolute; left:22px; right:22px; bottom:16px; font:600 14px var(--mono); color:var(--ok); border-top:1px dashed var(--line2); padding-top:10px; display:flex; justify-content:space-between; }
+  .time span { color:var(--muted); font-weight:400; }
+
+  /* second band */
+  .band { display:grid; grid-template-columns:1.25fr 1fr 1fr 1fr; gap:22px; margin-top:26px; }
+  .card { background:var(--panel); border:1px solid var(--line2); border-radius:14px; padding:17px 22px 18px; }
+  .card h3 { font:800 17px var(--display); font-stretch:112%; letter-spacing:.1em; text-transform:uppercase; color:var(--amber); margin-bottom:6px; }
+  .card p { font-size:16.5px; line-height:1.4; }
+  .card p span { color:var(--muted); }
+  .dlq { border-color:#5a2a2d; }
+  .dlq h3 { color:var(--bad); }
+
+  .numbers { display:grid; grid-template-columns:repeat(7,1fr); gap:0; margin-top:24px; border:1px solid var(--line2); border-radius:14px; background:var(--panel); }
+  .n { padding:14px 12px 14px 22px; border-left:1px solid var(--line); }
+  .n:first-child { border-left:0; }
+  .n b { display:block; font:800 36px/1 var(--mono); color:var(--ink); letter-spacing:-.02em; }
+  .n span { display:block; margin-top:5px; font-size:14.5px; color:var(--muted); line-height:1.25; }
+
+  footer { display:flex; justify-content:space-between; align-items:center; margin-top:20px; color:var(--muted); font-size:15.5px; }
+  footer b { color:var(--ink); font-weight:600; }
+  .url { font:500 15px var(--mono); color:var(--info); }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="wrap">
+
+  <header>
+    <div class="brand"><img src="../brand/mark.svg" alt=""><div class="wm">FACTORY<b>SENTINEL</b></div></div>
+    <div class="tag">How the data flows</div>
+  </header>
+  <h1>From sensor reading to screen alert, <em>in a few seconds.</em></h1>
+  <p class="lead">A real-time predictive-maintenance pipeline for 100 factory machines. It validates every event, alerts the moment a machine does something extreme,
+    catches slow drift, and compares each machine with <b style="color:var(--ink);font-weight:600">its own</b> normal.</p>
+
+  <div class="flow">
+
+    <section class="stage">
+      <div class="num">01</div><h2>Source</h2>
+      <div class="what">Real recorded machine data</div>
+      <div class="tools"><span class="chip"><i style="--c:var(--info)"></i>Kaggle CSV</span><span class="chip"><i style="--c:var(--info)"></i>Azure PdM</span></div>
+      <ul>
+        <li><b>100 machines</b>, one reading an hour: <span>voltage, rotation, pressure, vibration</span></li>
+        <li><b>876,100</b> readings and <b>761</b> recorded failures <span>(2015)</span></li>
+        <li><b>Jan to Jun</b> goes straight into the warehouse as history</li>
+        <li><b>Jul to Dec</b> is replayed live, <span>one dataset hour per real second</span></li>
+      </ul>
+      <div class="time">≈ 100 events / s <span>replayed</span></div>
+    </section>
+
+    <section class="stage">
+      <div class="num">02</div><h2>Ingest</h2>
+      <div class="what">Turn rows into a live event stream</div>
+      <div class="tools"><span class="chip"><i style="--c:var(--ok)"></i>Python</span><span class="chip"><i style="--c:var(--violet)"></i>Kafka 4.4</span></div>
+      <ul>
+        <li><b>Simulator</b> sends one JSON event per reading <span>(kafka-python, <code>acks=all</code>)</span></li>
+        <li>Topic <code>sensor.raw</code>: <b>3 partitions</b>, key = <code>machine_id</code> <span>so each machine stays in order</span></li>
+        <li>Can <b>break a machine on purpose</b>: <span>spike, drift, malformed, late, duplicate</span></li>
+        <li>Kafka in <b>KRaft</b> mode, <span>no ZooKeeper</span></li>
+      </ul>
+      <div class="time">3 topics <span>raw · dlq · alerts</span></div>
+    </section>
+
+    <section class="stage">
+      <div class="num">03</div><h2>Process</h2>
+      <div class="what">Check, detect, aggregate</div>
+      <div class="tools"><span class="chip"><i style="--c:#E25A1C"></i>Spark 4.2</span><span class="chip"><i style="--c:#E25A1C"></i>PySpark</span></div>
+      <ul>
+        <li><b>Validate</b> every event against <b>7 rules</b></li>
+        <li><b>Per-reading alerts</b> <span>(<code>HIGH_VOLT</code>, <code>HIGH_VIBRATION</code>…)</span></li>
+        <li><b>Daily windows</b> per machine, 2-hour watermark <span>feed the 24-hour alerts that catch drift</span></li>
+        <li><b>Parquet</b> copy of the clean events</li>
+        <li><b>Checkpoints</b> + <b>idempotent</b> writes: <span>nothing lost, nothing doubled</span></li>
+      </ul>
+      <div class="time">3 queries <span>2 s · 5 s · 1 min</span></div>
+    </section>
+
+    <section class="stage">
+      <div class="num">04</div><h2>Store</h2>
+      <div class="what">Live tables and a star-schema warehouse</div>
+      <div class="tools"><span class="chip"><i style="--c:var(--info)"></i>PostgreSQL 18</span><span class="chip"><i style="--c:var(--ok)"></i>Airflow 3.3</span></div>
+      <ul>
+        <li><b>Live tables:</b> <code>live_readings</code>, <code>agg_machine_day</code>, <code>alerts</code>, <code>rejected_events</code></li>
+        <li><b>Star schema:</b> <code>dim_machine</code>, <code>dim_date</code>, <code>fact_machine_day</code>, <code>fact_failure</code></li>
+        <li><b>Airflow</b> rolls up finished days <b>every 5 min</b></li>
+        <li><b>7 data-quality checks</b> after each load, <span>a gate fails the run</span></li>
+      </ul>
+      <div class="time">SQL views <span>baseline · z-score</span></div>
+    </section>
+
+    <section class="stage">
+      <div class="num">05</div><h2>Serve</h2>
+      <div class="what">What people actually look at</div>
+      <div class="tools"><span class="chip"><i style="--c:var(--amber)"></i>Console</span><span class="chip"><i style="--c:#F46800"></i>Grafana 13</span><span class="chip"><i style="--c:#E6522C"></i>Prometheus</span></div>
+      <ul>
+        <li><b>Console</b> <span>(own web app)</span>: machine floor, quick insights, sounds, fault buttons</li>
+        <li><b>Grafana:</b> Live and History dashboards</li>
+        <li><b>Prometheus</b> collects Kafka traffic metrics <span>(kafka-exporter)</span></li>
+      </ul>
+      <div class="time">localhost:8090 <span>console</span></div>
+    </section>
+
+  </div>
+
+  <div class="band">
+    <div class="card dlq">
+      <h3>Bad data is kept, not dropped</h3>
+      <p>A message that breaks a rule goes to the <code>sensor.dlq</code> topic and the <code>rejected_events</code> table <span>with the reason and the original text. The job never stops.</span></p>
+    </div>
+    <div class="card">
+      <h3>Two clocks</h3>
+      <p><code>event_time</code> <span>is the 2015 dataset time and drives windows and the warehouse.</span> <code>ingest_time</code> <span>is the real clock and drives the live views.</span></p>
+    </div>
+    <div class="card">
+      <h3>Its own normal</h3>
+      <p>Every machine is scored against <b>its own</b> Jan to Jun baseline <span>(z-score), not a fleet average.</span></p>
+    </div>
+    <div class="card">
+      <h3>Checks itself</h3>
+      <p>Alerts are scored against the <b>recorded failures</b>. <span>Recall and precision are both shown, always.</span></p>
+    </div>
+  </div>
+
+  <div class="numbers">
+    <div class="n"><b>100</b><span>machines<br>monitored</span></div>
+    <div class="n"><b>~100</b><span>events a second<br>through Kafka</span></div>
+    <div class="n"><b>~3 s</b><span>from sensor<br>to database</span></div>
+    <div class="n"><b>7</b><span>validation<br>rules</span></div>
+    <div class="n"><b>7</b><span>data-quality<br>checks</span></div>
+    <div class="n"><b>11</b><span>services in compose<br>(6 by default)</span></div>
+    <div class="n"><b>99 %</b><span>of recorded failures<br>had a 24 h alert first</span></div>
+  </div>
+
+  <footer>
+    <div><b>Docker Compose</b> · <b>GitHub Actions</b> CI · ruff + pytest · protected <code>main</code> · Pull-request workflow</div>
+    <div>Omar Khaled · Ahmed Amr · Kerollos Gerges · <b>Mathew</b></div>
+    <div class="url">github.com/mathew27700/FactorySentinel</div>
+  </footer>
+</div>
+</body>
+</html>

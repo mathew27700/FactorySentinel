@@ -11,8 +11,11 @@ graduation project. Everything runs from one `docker compose up`.
   Structured Streaming (`streaming/`) validates them, routes bad events to a dead-letter topic,
   computes windowed aggregates and detects anomalies. Results go to Postgres and a live Grafana
   dashboard.
-- **Batch path:** raw events are written to a Parquet lake. Airflow (`airflow/dags/`) loads them
-  into a star-schema warehouse (`warehouse/`) with data-quality checks.
+- **Batch path:** Airflow (`airflow/dags/`) rolls finished days from the Postgres live tables up into a
+  star-schema warehouse (`warehouse/`) and runs data-quality checks. The Parquet lake is a raw copy of the
+  clean events that nothing reads yet.
+- **Console:** `console/` is the FactorySentinel Console (port 8090): a small Python API over Postgres and a
+  single-page app. It can write `runtime/faults.json` to inject faults.
 - **Monitoring path:** Prometheus and Grafana (`monitoring/`) monitor the pipeline itself.
 
 See `docs/architecture.md` for the diagram.

@@ -4,6 +4,8 @@ FactorySentinel has three paths: a **live** path that processes sensor events as
 **batch** path that builds a warehouse for historical analysis, and a **monitoring** path that
 watches the pipeline itself.
 
+<p align="center"><a href="infographic/factorysentinel-infographic.png"><img src="infographic/factorysentinel-infographic.png" alt="FactorySentinel infographic" width="100%"></a></p>
+
 ```mermaid
 flowchart LR
     subgraph Live
@@ -26,7 +28,7 @@ flowchart LR
     subgraph Monitoring
         KE[kafka-exporter] --> PR[Prometheus]
         K -.-> KE
-        PR --> GM[Grafana pipeline dashboard]
+        PR --> PUI[Prometheus UI]
     end
 ```
 

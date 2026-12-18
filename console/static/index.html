@@ -58,7 +58,7 @@
   </aside>
 
   <section class="panel score">
-    <div class="p-head"><h2>Did the alerts see failures coming?</h2><i class="tip" data-tip="Measured against the 761 real recorded failures. Recall: failures with a 24-hour alert in the 2 days before. Precision: alert days followed by a failure within 3 days. Always read both: alerting every day would score 100% recall.">!</i></div>
+    <div class="p-head"><h2>Did the alerts see failures coming?</h2><i class="tip" data-tip="Measured against the real recorded failures inside the replayed period. Recall: failures with a 24-hour alert in the 2 days before. Precision: alert days followed by a failure within 3 days. Always read both: alerting every day would score 100% recall.">!</i></div>
     <div class="gauges">
       <div class="gauge"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="g-bg"/><circle cx="60" cy="60" r="50" class="g-fg ok" id="g_recall"/></svg><div class="g-val mono" id="v_recall">--</div><div class="g-lbl">Failures warned</div><div class="g-sub" id="d_recall"></div></div>
       <div class="gauge"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="g-bg"/><circle cx="60" cy="60" r="50" class="g-fg watch" id="g_prec"/></svg><div class="g-val mono" id="v_prec">--</div><div class="g-lbl">Alert days followed by a failure</div><div class="g-sub" id="d_prec"></div></div>

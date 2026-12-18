@@ -26,6 +26,12 @@ Thumbs.db
 
 # Secrets
 .env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Presentation decks live outside the repo
+*.pptx
 
 # FactorySentinel data and runtime state
 data/

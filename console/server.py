@@ -160,6 +160,7 @@ def write_fault(machine_id, kind, seconds):
         until = (now + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
         faults.append({"machine_id": machine_id, "type": kind, "until": until})
     FAULT_FILE.write_text(json.dumps(faults, indent=2))
+    FAULT_FILE.chmod(0o666)  # the container runs as root; let scripts/inject_fault.py edit it too
     return {"active": faults}
 
 
@@ -174,8 +175,9 @@ ROUTES = {
 
 
 def to_json(value):
-    return json.dumps(value, default=lambda v: v.isoformat() if hasattr(v,
-        "isoformat") else float(v))
+    return json.dumps(
+        value, default=lambda v: v.isoformat() if hasattr(v, "isoformat") else float(v)
+    )
 
 
 class Handler(SimpleHTTPRequestHandler):
